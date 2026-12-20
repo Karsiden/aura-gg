@@ -1,0 +1,11 @@
+{
+  "name": "aura-gg",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace @aura/api\" \"npm run dev --workspace @aura/web\"",
+    "build": "npm run build --workspace @aura/api && npm run build --workspace @aura/web"
+  },
+  "devDependencies": { "concurrently": "^9.1.2", "typescript": "^5.7.3" }
+}

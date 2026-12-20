@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  AGENT
+  ADMIN
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum MessageKind {
+  TEXT
+  SYSTEM
+  INTERNAL_NOTE
+}
+
+model Organization {
+  id             String         @id @default(cuid())
+  name           String
+  slug           String         @unique
+  createdAt      DateTime       @default(now())
+  users          User[]
+  conversations  Conversation[]
+  tags           Tag[]
+}
+
+model User {
+  id                      String         @id @default(cuid())
+  organizationId          String
+  organization            Organization   @relation(fields: [organizationId], references: [id])
+  email                   String
+  displayName             String
+  passwordHash            String
+  role                    Role           @default(CUSTOMER)
+  isActive                Boolean        @default(true)
+  createdAt               DateTime       @default(now())
+  customerConversations   Conversation[] @relation("CustomerConversations")
+  assignedConversations   Conversation[] @relation("AssignedConversations")
+  messages                Message[]
+  @@unique([organizationId, email])
+  @@index([organizationId, role])
+}
+
+model Conversation {
+  id             String             @id @default(cuid())
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  customerId     String
+  customer       User               @relation("CustomerConversations", fields: [customerId], references: [id])
+  assignedToId   String?
+  assignedTo     User?              @relation("AssignedConversations", fields: [assignedToId], references: [id])
+  subject        String?
+  status         ConversationStatus @default(OPEN)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  messages       Message[]
+  @@index([organizationId, status, updatedAt])
+  @@index([assignedToId, status])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id])
+  body           String
+  kind           MessageKind  @default(TEXT)
+  createdAt      DateTime     @default(now())
+  @@index([conversationId, createdAt])
+}
+
+model Tag {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  color          String       @default("#7C8DA6")
+  @@unique([organizationId, name])
+}
